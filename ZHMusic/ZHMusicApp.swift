@@ -4,7 +4,7 @@ import SwiftUI
 struct ZHMusicApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            WebContentView()
         }
     }
 }

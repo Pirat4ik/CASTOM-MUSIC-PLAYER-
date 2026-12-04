@@ -24,12 +24,65 @@ final class AudioPlayerManager: ObservableObject {
     private var lyricsActivity: Activity<LyricsActivityAttributes>?
     private var lastActivityLine: String = ""
     private var cachedCoverArtwork: MPMediaItemArtwork?
+    private var externalPlaybackActive = false
+
+    // The redesigned interface plays inside WKWebView. These callbacks let
+    // the native lock-screen controls continue controlling that player.
+    var externalCommandHandler: ((String, Double?) -> Void)?
 
     init() {
         setupAudioSession()
         setupRemoteCommands()
         loadLocalTracks()
         Task { await refreshCloudTracks() }
+    }
+
+    func updateExternalNowPlaying(
+        id: String,
+        title: String,
+        artist: String,
+        lyrics: String,
+        coverUrl: String,
+        position: Double,
+        duration: Double,
+        isPlaying: Bool
+    ) {
+        externalPlaybackActive = true
+        let changedTrack = currentTrack?.id != id
+        let safeDuration = duration > 0 ? duration : (currentTrack?.duration ?? 180)
+        currentTrack = Track(
+            id: id,
+            title: title,
+            artist: artist,
+            audioUrl: nil,
+            coverUrl: coverUrl.isEmpty ? nil : coverUrl,
+            lyrics: lyrics.isEmpty ? nil : lyrics,
+            duration: safeDuration,
+            localFileName: nil
+        )
+        currentTime = max(0, position)
+        self.duration = safeDuration
+        self.isPlaying = isPlaying
+
+        let items = currentTrack?.parsedLyrics ?? []
+        activeLyricIndex = items.lastIndex(where: { $0.time <= currentTime }) ?? -1
+        if changedTrack {
+            cachedCoverArtwork = nil
+            if let track = currentTrack { loadCoverArtwork(for: track) }
+        }
+        updateNowPlayingInfo()
+        if let track = currentTrack {
+            startOrUpdateLiveActivity(for: track, pos: currentTime)
+        }
+    }
+
+    func updateExternalPlayback(isPlaying: Bool) {
+        externalPlaybackActive = true
+        self.isPlaying = isPlaying
+        updateNowPlayingInfo()
+        if let track = currentTrack {
+            startOrUpdateLiveActivity(for: track, pos: currentTime)
+        }
     }
 
     var filteredTracks: [Track] {
@@ -51,24 +104,59 @@ final class AudioPlayerManager: ObservableObject {
     private func setupRemoteCommands() {
         let cmd = MPRemoteCommandCenter.shared()
         cmd.playCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.resume() }
+            Task { @MainActor in
+                guard let self else { return }
+                if self.externalPlaybackActive {
+                    self.externalCommandHandler?("play", nil)
+                } else {
+                    self.resume()
+                }
+            }
             return .success
         }
         cmd.pauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.pause() }
+            Task { @MainActor in
+                guard let self else { return }
+                if self.externalPlaybackActive {
+                    self.externalCommandHandler?("pause", nil)
+                } else {
+                    self.pause()
+                }
+            }
             return .success
         }
         cmd.nextTrackCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.playNext() }
+            Task { @MainActor in
+                guard let self else { return }
+                if self.externalPlaybackActive {
+                    self.externalCommandHandler?("next", nil)
+                } else {
+                    self.playNext()
+                }
+            }
             return .success
         }
         cmd.previousTrackCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.playPrevious() }
+            Task { @MainActor in
+                guard let self else { return }
+                if self.externalPlaybackActive {
+                    self.externalCommandHandler?("previous", nil)
+                } else {
+                    self.playPrevious()
+                }
+            }
             return .success
         }
         cmd.changePlaybackPositionCommand.addTarget { [weak self] event in
             if let e = event as? MPChangePlaybackPositionCommandEvent {
-                Task { @MainActor in self?.seek(to: e.positionTime) }
+                Task { @MainActor in
+                    guard let self else { return }
+                    if self.externalPlaybackActive {
+                        self.externalCommandHandler?("seek", e.positionTime)
+                    } else {
+                        self.seek(to: e.positionTime)
+                    }
+                }
                 return .success
             }
             return .commandFailed

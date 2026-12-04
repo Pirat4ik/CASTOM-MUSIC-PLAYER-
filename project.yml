@@ -15,7 +15,11 @@ targets:
     platform: iOS
     sources:
       - path: ZHMusic
+        excludes:
+          - WebApp/**
       - path: Shared
+    resources:
+      - path: ZHMusic/WebApp
     dependencies:
       - target: ZHMusicLiveWidget
         embed: true

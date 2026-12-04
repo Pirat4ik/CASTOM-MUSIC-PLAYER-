@@ -1,0 +1,9 @@
+{
+  "name": "ZHMusic",
+  "short_name": "ZHMusic",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#1db954",
+  "orientation": "portrait"
+}
