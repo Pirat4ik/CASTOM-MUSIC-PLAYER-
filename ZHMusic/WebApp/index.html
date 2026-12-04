@@ -995,7 +995,7 @@
 
     .bottom-nav {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
     }
 
     /* Online Discover Grid */
@@ -1005,6 +1005,27 @@
       border-radius: var(--radius);
       padding: 14px;
       margin-bottom: 14px;
+    }
+    .online-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .online-heading h2 {
+      margin: 0 0 3px;
+      font-size: 18px;
+    }
+    .online-heading p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .online-heading-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .online-box h3 {
       margin: 0 0 8px;
@@ -1075,6 +1096,22 @@
       gap: 6px;
       margin-top: auto;
     }
+    .online-card-actions .btn {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 8px;
+      font-size: 11px;
+    }
+    .online-empty {
+      grid-column: 1 / -1;
+      padding: 34px 16px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
     .nav-item {
       display: flex;
       flex-direction: column;
@@ -1090,6 +1127,14 @@
       cursor: pointer;
     }
     .nav-item.active { color: var(--accent); }
+
+    @media (max-width: 520px) {
+      .nav-item {
+        padding-left: 1px;
+        padding-right: 1px;
+        font-size: 10px;
+      }
+    }
 
     /* Toast */
     .toast {
@@ -1337,6 +1382,12 @@
         white-space: nowrap;
       }
       #btnUploadTrigger { grid-column: 1 / -1; }
+      .online-heading {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .online-heading-actions { width: 100%; }
+      .online-heading-actions .btn { flex: 1; }
 
       .track-row {
         position: relative;
@@ -1432,7 +1483,32 @@
         </div>
       </section>
 
-      <!-- View 2: Now Playing + Lyrics -->
+      <!-- View 2: Online Music -->
+      <section class="view-panel" id="view-online">
+        <div class="online-box">
+          <div class="online-heading">
+            <div>
+              <h2>Онлайн-музыка</h2>
+              <p>Треки из облака — слушайте онлайн или скачивайте в медиатеку</p>
+            </div>
+            <div class="online-heading-actions">
+              <button class="btn btn-ghost" id="btnOnlineRefresh" type="button">Обновить</button>
+              <button class="btn btn-primary" id="btnOnlineSettings" type="button">Настройки</button>
+            </div>
+          </div>
+          <div class="online-url-row">
+            <div class="search-box" style="width:100%;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="onlineSearchInput" type="search" placeholder="Поиск онлайн-музыки" />
+            </div>
+          </div>
+        </div>
+        <div class="online-grid" id="onlineGrid"></div>
+      </section>
+
+      <!-- View 3: Now Playing + Lyrics -->
       <section class="view-panel" id="view-player">
         <div class="player-layout">
           <div class="now-playing-card">
@@ -1521,7 +1597,7 @@
         </div>
       </section>
 
-      <!-- View 3: ZHMusic Vertical Lyrics Timeline -->
+      <!-- View 4: ZHMusic Vertical Lyrics Timeline -->
       <section class="view-panel" id="view-timeline">
         <div class="timeline-shell">
           <div class="timeline-topbar">
@@ -1552,7 +1628,7 @@
         </div>
       </section>
 
-      <!-- View 4: Interface & Crossfade Settings -->
+      <!-- View 5: Interface & Crossfade Settings -->
       <section class="view-panel" id="view-settings">
         <div class="settings-grid">
           <div class="settings-card">
@@ -1737,6 +1813,12 @@
             <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
           </svg>
           <span>Медиатека</span>
+        </button>
+        <button class="nav-item" data-view="online" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+          <span>Онлайн</span>
         </button>
         <button class="nav-item" data-view="player" type="button">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1964,6 +2046,7 @@
       let playlists = loadPlaylists();
       let activePlaylist = 'all';
       let searchQuery = '';
+      let onlineQuery = '';
       let currentTrackId = null;
       let coverTargetTrackId = null;
       let isPlaying = false;
@@ -1991,6 +2074,8 @@
       const trackListEl = $('trackList');
       const playlistPillsEl = $('playlistPills');
       const searchInputEl = $('searchInput');
+      const onlineGridEl = $('onlineGrid');
+      const onlineSearchInputEl = $('onlineSearchInput');
       const fileInputEl = $('fileInput');
       const coverInputEl = $('coverInput');
       const seekSliderEl = $('seekSlider');
@@ -3569,6 +3654,41 @@
         }).join('');
       }
 
+      function renderOnlineGrid() {
+        if (!onlineGridEl) return;
+        const query = onlineQuery.trim().toLowerCase();
+        const onlineTracks = tracks.filter((t) => {
+          if (!t.cloudOnly || !t.streamUrl) return false;
+          if (!query) return true;
+          return [t.title || '', t.artist || ''].join(' ').toLowerCase().includes(query);
+        });
+
+        if (!onlineTracks.length) {
+          onlineGridEl.innerHTML = `
+            <div class="online-empty">
+              Онлайн-треки пока не загружены.<br />
+              Нажмите «Обновить» или проверьте подключение облака в разделе «Интерфейс».
+            </div>`;
+          return;
+        }
+
+        onlineGridEl.innerHTML = onlineTracks.map((t) => {
+          const letter = (t.title || 'M').trim().charAt(0).toUpperCase();
+          return `
+            <article class="online-card" data-id="${t.id}">
+              <div class="online-card-cover" data-online-action="play" style="background:${t.palette || 'linear-gradient(135deg,#1db954,#0f766e)'}">
+                ${renderArtInner(t, letter)}
+              </div>
+              <div class="online-card-title" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div>
+              <div class="online-card-artist" title="${escapeHtml(t.artist || 'Владелец')}">${escapeHtml(t.artist || 'Владелец')}</div>
+              <div class="online-card-actions">
+                <button class="btn btn-primary" data-online-action="play" type="button">▶ Слушать</button>
+                <button class="btn btn-ghost" data-online-action="download" type="button">⇩ Скачать</button>
+              </div>
+            </article>`;
+        }).join('');
+      }
+
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -3668,6 +3788,7 @@
           }));
           tracks = [...tracks.filter((t) => !t.cloudOnly), ...cloudItems];
           renderTrackList();
+          renderOnlineGrid();
           renderRecommendations();
           if (!silent) showToast(`Синхронизировано из облака: ${cloudItems.length}`);
         } catch (_) {
@@ -3691,6 +3812,7 @@
           decodedCache.set(track.id, decoded);
           await dbPutTrack(track);
           renderTrackList();
+          renderOnlineGrid();
           showToast(`«${track.title}» сохранён офлайн!`);
         } catch (_) {
           showToast('Ошибка скачивания трека');
@@ -3926,6 +4048,7 @@
         });
 
         renderTrackList();
+        renderOnlineGrid();
         updatePlayerUI();
         if ($('cloudUrlInput')) $('cloudUrlInput').value = settings.cloudUrl || '';
         if ($('cloudKeyInput')) $('cloudKeyInput').value = settings.cloudKey || '';
@@ -3954,6 +4077,7 @@
         const navBtn = document.querySelector(`.nav-item[data-view="${viewName}"]`);
         if (navBtn) navBtn.classList.add('active');
         if (viewName === 'timeline') renderTimeline();
+        if (viewName === 'online') renderOnlineGrid();
       }
 
       // Event Bindings
@@ -4038,6 +4162,11 @@
         renderTrackList();
       });
 
+      onlineSearchInputEl.addEventListener('input', (e) => {
+        onlineQuery = e.target.value.trim();
+        renderOnlineGrid();
+      });
+
       playlistPillsEl.addEventListener('click', (e) => {
         const btn = e.target.closest('.pill');
         if (!btn) return;
@@ -4084,6 +4213,23 @@
           playTrackById(row.dataset.id, 0, true);
         }
       });
+
+      onlineGridEl.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-online-action]');
+        const card = e.target.closest('.online-card');
+        if (!actionBtn || !card) return;
+        const track = tracks.find((t) => t.id === card.dataset.id);
+        if (!track) return;
+        if (actionBtn.dataset.onlineAction === 'download') {
+          downloadCloudTrack(track);
+          return;
+        }
+        playTrackById(track.id, 0, false);
+        switchView('player');
+      });
+
+      $('btnOnlineRefresh').addEventListener('click', () => syncCloudTracks(false));
+      $('btnOnlineSettings').addEventListener('click', () => switchView('settings'));
 
       $('btnPlayPause').addEventListener('click', togglePlayPause);
       $('btnTlPlay').addEventListener('click', togglePlayPause);
