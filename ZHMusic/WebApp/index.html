@@ -374,6 +374,32 @@
       display: flex;
       align-items: center;
       gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .download-btn {
+      min-height: 34px;
+      padding: 0 10px;
+      gap: 5px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .download-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 0 5px;
+      color: var(--accent);
+      font-size: 10px;
+      white-space: nowrap;
     }
 
     /* Crossfade Status Pill */
@@ -1281,7 +1307,75 @@
     }
 
     @media (max-width: 520px) {
-      .topbar { padding: 10px 12px; }
+      .topbar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 10px 12px 12px;
+      }
+      .brand { width: 100%; }
+      .topbar-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        width: 100%;
+      }
+      .topbar-actions .profile-pill,
+      .topbar-actions .btn {
+        width: 100%;
+        min-width: 0;
+      }
+      .profile-pill {
+        justify-content: flex-start;
+        padding-right: 8px;
+      }
+      .profile-pill > span:last-child {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #btnUploadTrigger { grid-column: 1 / -1; }
+
+      .track-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 46px minmax(0, 1fr);
+        grid-template-areas:
+          "art info"
+          "art actions";
+        column-gap: 10px;
+        row-gap: 3px;
+        align-items: center;
+      }
+      .track-art { grid-area: art; align-self: start; }
+      .track-info {
+        grid-area: info;
+        min-width: 0;
+        padding-right: 44px;
+      }
+      .track-duration {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        margin: 0;
+      }
+      .track-actions {
+        grid-area: actions;
+        justify-content: flex-start;
+        width: 100%;
+        gap: 1px;
+      }
+      .track-actions .icon-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .download-btn {
+        min-height: 34px;
+        padding: 0 11px;
+        font-size: 12px;
+      }
       .main-area { padding: 12px 12px 20px; }
       .upload-banner { flex-direction: column; align-items: flex-start; }
     }
@@ -3441,9 +3535,14 @@
                 <div class="track-title">${escapeHtml(t.title)}</div>
                 <div class="track-meta">${escapeHtml(t.artist || 'Локальный трек')}</div>
               </div>
-              ${t.cloudOnly ? `<button class="btn btn-primary" data-action="downloadCloud" data-id="${t.id}" type="button" style="padding:4px 10px;font-size:11px;margin-right:4px;">⬇ Скачать</button>` : `<span style="font-size:10px;color:var(--accent);margin-right:4px;">Офлайн</span>`}
               <span class="track-duration">${formatTime(t.duration)}</span>
               <div class="track-actions">
+                ${t.cloudOnly ? `<button class="btn btn-primary download-btn" data-action="downloadCloud" data-id="${t.id}" type="button" aria-label="Скачать трек" title="Скачать трек">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/>
+                  </svg>
+                  <span>Скачать</span>
+                </button>` : `<span class="offline-badge">Офлайн</span>`}
                 <button class="icon-btn" data-action="share" data-id="${t.id}" type="button" aria-label="Опубликовать трек" title="Опубликовать (.zhmusic)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
