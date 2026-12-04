@@ -37,10 +37,16 @@ struct WebContentView: UIViewRepresentable {
             webView?.evaluateJavaScript(script)
         }
 
-        guard let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "WebApp") else {
+        // XcodeGen copies the listed web resources to the app bundle root.
+        // Loading from the root also keeps relative manifest/script URLs valid.
+        guard let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html") else {
+            webView.loadHTMLString(
+                "<html><body style=\"background:#000;color:#fff;font:20px -apple-system;padding:24px\">Не удалось загрузить интерфейс ZHMusic.</body></html>",
+                baseURL: Bundle.main.bundleURL
+            )
             return webView
         }
-        webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
+        webView.loadFileURL(htmlURL, allowingReadAccessTo: Bundle.main.bundleURL)
         return webView
     }
 
