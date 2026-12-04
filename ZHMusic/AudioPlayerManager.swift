@@ -42,6 +42,7 @@ final class AudioPlayerManager: ObservableObject {
         title: String,
         artist: String,
         lyrics: String,
+        activeLine: String? = nil,
         coverUrl: String,
         position: Double,
         duration: Double,
@@ -72,7 +73,7 @@ final class AudioPlayerManager: ObservableObject {
         }
         updateNowPlayingInfo()
         if let track = currentTrack {
-            startOrUpdateLiveActivity(for: track, pos: currentTime)
+            startOrUpdateLiveActivity(for: track, pos: currentTime, activeLineOverride: activeLine)
         }
     }
 
@@ -414,20 +415,23 @@ final class AudioPlayerManager: ObservableObject {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
-    private func startOrUpdateLiveActivity(for track: Track, pos: Double) {
+    private func startOrUpdateLiveActivity(
+        for track: Track,
+        pos: Double,
+        activeLineOverride: String? = nil
+    ) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let items = track.parsedLyrics
         guard !items.isEmpty else {
+            lastActivityLine = ""
             Task { await endLiveActivity() }
             return
         }
 
-        var idx = 0
-        for (i, item) in items.enumerated() {
-            if pos >= item.time { idx = i } else { break }
-        }
+        let idx = items.lastIndex(where: { $0.time <= pos }) ?? 0
         let prev = idx > 0 ? items[idx - 1].text : ""
-        let active = items[idx].text
+        let suppliedLine = activeLineOverride?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let active = suppliedLine.isEmpty ? items[idx].text : suppliedLine
         let next = idx < items.count - 1 ? items[idx + 1].text : ""
         let pct = duration > 0 ? min(1, max(0, pos / duration)) : 0
 
@@ -438,6 +442,10 @@ final class AudioPlayerManager: ObservableObject {
             progress: pct,
             isPlaying: isPlaying
         )
+
+        let updateKey = "\(track.id)|\(prev)|\(active)|\(next)|\(isPlaying)"
+        guard updateKey != lastActivityLine else { return }
+        lastActivityLine = updateKey
 
         if let activity = lyricsActivity {
             Task {
@@ -456,5 +464,6 @@ final class AudioPlayerManager: ObservableObject {
             await activity.end(dismissalPolicy: .immediate)
             lyricsActivity = nil
         }
+        lastActivityLine = ""
     }
 }

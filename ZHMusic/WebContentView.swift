@@ -75,6 +75,7 @@ struct WebContentView: UIViewRepresentable {
                         title: body["title"] as? String ?? "ZHMusic",
                         artist: body["artist"] as? String ?? "ZHMusic",
                         lyrics: body["lyrics"] as? String ?? "",
+                        activeLine: body["line"] as? String,
                         coverUrl: body["coverUrl"] as? String ?? "",
                         position: Self.number(body["position"]),
                         duration: Self.number(body["duration"]),
