@@ -36,8 +36,14 @@ jobs:
 
       - name: Package IPA
         run: |
+          APP_PATH=build/Build/Products/Release-iphoneos/ZHMusic.app
+          # Keep the web interface at the bundle root so WKWebView can load it
+          # even when XcodeGen omits arbitrary HTML files from Copy Bundle Resources.
+          cp ZHMusic/WebApp/index.html "$APP_PATH/index.html"
+          cp ZHMusic/WebApp/manifest.json "$APP_PATH/manifest.json"
+          cp ZHMusic/WebApp/sw.js "$APP_PATH/sw.js"
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/ZHMusic.app Payload/
+          cp -R "$APP_PATH" Payload/
           zip -qry ZHMusic.ipa Payload
 
       - name: Upload ZHMusic.ipa artifact
